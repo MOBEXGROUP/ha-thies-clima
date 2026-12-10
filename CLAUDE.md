@@ -33,6 +33,10 @@ provides sensors.
   Home Assistant host; device support is a proper integration.
 - 2026-12-10 (owner): Public repository at `github.com/MOBEXGROUP`, installable
   through HACS. Keep site specific addresses and names out of the repository.
+- 2026-12-10 (owner): A reconfigure dialog changes the serial port of an
+  existing entry, so that moving the station to other hardware keeps its
+  entities. The entry is unloaded while the new port is checked, because a
+  serial port serves one reader.
 - 2026-12-10 (Claude): Domain `thies_clima` with a model registry instead of a
   name tied to one model; first model Clima Sensor D. Entities go unavailable
   after 15 s without a valid telegram. Brightness in lx, wind speed in m/s.
@@ -41,6 +45,7 @@ provides sensors.
 
 ## Notes
 
+- After the initial commit, changes go through branches and pull requests.
 - The telegram example in the Thies manual (021497) has a checksum that does
   not match its content; the captured telegrams in `tests/telegrams.py` do.
 - `00GT2` (sent by a myGEKKO controller after opening the port) only starts

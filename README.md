@@ -41,6 +41,18 @@ Serial port examples:
 | RS485 to LAN adapter in TCP server mode | `socket://192.0.2.10:4001` |
 | myGEKKO NODE, with [ha-mygekko-node](https://github.com/MOBEXGROUP/ha-mygekko-node) | `mygekko-node://192.0.2.10?com=1` |
 
+## Changing the serial port
+
+*Reconfigure* in the menu of the integration entry changes the serial port and
+the baud rate, for example after replacing the adapter.
+
+1. The integration stops reading the station.
+2. It opens the new port and waits up to 15 seconds for a valid telegram.
+3. With a valid telegram the entry uses the new port; entities and their
+   history stay.
+4. Without one the dialog reports the error and the station is read from the
+   previous port again.
+
 ## Entities
 
 | Entity | Type | Unit | Telegram field |

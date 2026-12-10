@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntryState,
+    ConfigFlow,
+    ConfigFlowResult,
+)
 from homeassistant.const import CONF_DEVICE, CONF_MODEL
 from homeassistant.helpers.selector import (
     SelectOptionDict,
@@ -22,23 +26,38 @@ from .const import CONF_BAUDRATE, DOMAIN, LOGGER
 from .telegram import CLIMA_SENSOR_D, MODELS
 
 
-async def _async_check(user_input: dict[str, Any]) -> str | None:
+async def _async_check(data: dict[str, Any]) -> str | None:
     """Wait for a telegram on the port; return an error key if none arrives."""
+    device = data[CONF_DEVICE]
     try:
         await connection.read_once(
-            user_input[CONF_DEVICE],
-            user_input[CONF_BAUDRATE],
-            MODELS[user_input[CONF_MODEL]],
+            device, data[CONF_BAUDRATE], MODELS[data[CONF_MODEL]]
         )
     except NoTelegramError:
+        LOGGER.debug("No valid telegram on %s", device)
         return "no_telegram"
-    except OSError, SerialException, ValueError:
+    except (OSError, SerialException, ValueError) as err:
         # ValueError: the address of the port is malformed.
+        LOGGER.debug("Cannot open %s: %r", device, err)
         return "cannot_connect"
     except Exception:  # noqa: BLE001
-        LOGGER.exception("Unexpected error while checking the port")
+        LOGGER.exception("Unexpected error while checking %s", device)
         return "unknown"
     return None
+
+
+def _port_fields() -> dict[Any, Any]:
+    """Return the fields that describe the serial port."""
+    baudrates = sorted({rate for model in MODELS.values() for rate in model.baudrates})
+    return {
+        probatio.Required(CONF_DEVICE): SerialPortSelector(),
+        probatio.Required(CONF_BAUDRATE): SelectSelector(
+            SelectSelectorConfig(
+                options=[str(rate) for rate in baudrates],
+                mode=SelectSelectorMode.DROPDOWN,
+            )
+        ),
+    }
 
 
 class ThiesClimaConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -49,26 +68,23 @@ class ThiesClimaConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Handle the only step."""
+        """Set up a station."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            user_input[CONF_BAUDRATE] = int(user_input[CONF_BAUDRATE])
-            self._async_abort_entries_match({CONF_DEVICE: user_input[CONF_DEVICE]})
-            error = await _async_check(user_input)
+            data = {**user_input, CONF_BAUDRATE: int(user_input[CONF_BAUDRATE])}
+            self._async_abort_entries_match({CONF_DEVICE: data[CONF_DEVICE]})
+            error = await _async_check(data)
             if error is None:
                 return self.async_create_entry(
-                    title=MODELS[user_input[CONF_MODEL]].name, data=user_input
+                    title=MODELS[data[CONF_MODEL]].name, data=data
                 )
             errors["base"] = error
 
         suggested = user_input or {
             CONF_MODEL: CLIMA_SENSOR_D.key,
-            CONF_BAUDRATE: CLIMA_SENSOR_D.baudrate,
+            CONF_BAUDRATE: str(CLIMA_SENSOR_D.baudrate),
         }
-        baudrates = sorted(
-            {rate for model in MODELS.values() for rate in model.baudrates}
-        )
         schema = probatio.Schema(
             {
                 probatio.Required(CONF_MODEL): SelectSelector(
@@ -80,19 +96,55 @@ class ThiesClimaConfigFlow(ConfigFlow, domain=DOMAIN):
                         mode=SelectSelectorMode.DROPDOWN,
                     )
                 ),
-                probatio.Required(CONF_DEVICE): SerialPortSelector(),
-                probatio.Required(CONF_BAUDRATE): SelectSelector(
-                    SelectSelectorConfig(
-                        options=[str(rate) for rate in baudrates],
-                        mode=SelectSelectorMode.DROPDOWN,
-                    )
-                ),
+                **_port_fields(),
             }
         )
         return self.async_show_form(
             step_id="user",
+            data_schema=self.add_suggested_values_to_schema(schema, suggested),
+            errors=errors,
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Move a station to another serial port; its entities stay."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            data = {
+                **entry.data,
+                CONF_DEVICE: user_input[CONF_DEVICE],
+                CONF_BAUDRATE: int(user_input[CONF_BAUDRATE]),
+            }
+            if any(
+                other.entry_id != entry.entry_id
+                and other.data[CONF_DEVICE] == data[CONF_DEVICE]
+                for other in self._async_current_entries()
+            ):
+                return self.async_abort(reason="already_configured")
+
+            # A serial port serves one reader, so the running entry has to let
+            # go of it before the new settings can be checked.
+            was_loaded = entry.state is ConfigEntryState.LOADED
+            if was_loaded:
+                await self.hass.config_entries.async_unload(entry.entry_id)
+            error = await _async_check(data)
+            if error is None:
+                return self.async_update_reload_and_abort(entry, data=data)
+            if was_loaded:
+                await self.hass.config_entries.async_setup(entry.entry_id)
+            errors["base"] = error
+
+        suggested = user_input or {
+            CONF_DEVICE: entry.data[CONF_DEVICE],
+            CONF_BAUDRATE: str(entry.data[CONF_BAUDRATE]),
+        }
+        return self.async_show_form(
+            step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
-                schema, {**suggested, CONF_BAUDRATE: str(suggested[CONF_BAUDRATE])}
+                probatio.Schema(_port_fields()), suggested
             ),
             errors=errors,
         )
