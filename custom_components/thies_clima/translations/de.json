@@ -12,6 +12,17 @@
         "data_description": {
           "device": "Ein lokaler Anschluss oder die Adresse einer Netzwerk-Schnittstelle, zum Beispiel `socket://192.0.2.10:4001`."
         }
+      },
+      "reconfigure": {
+        "title": "Serielle Schnittstelle ändern",
+        "description": "Die Station auf eine andere serielle Schnittstelle oder Baudrate umstellen. Ihre Entitäten und deren Verlauf bleiben. Während der Prüfung der neuen Einstellungen wird die Station nicht gelesen.",
+        "data": {
+          "device": "Serielle Schnittstelle",
+          "baudrate": "Baudrate"
+        },
+        "data_description": {
+          "device": "Ein lokaler Anschluss oder die Adresse einer Netzwerk-Schnittstelle, zum Beispiel `socket://192.0.2.10:4001`."
+        }
       }
     },
     "error": {
@@ -20,20 +31,35 @@
       "unknown": "Unerwarteter Fehler."
     },
     "abort": {
-      "already_configured": "Diese serielle Schnittstelle ist bereits eingerichtet."
+      "already_configured": "Diese serielle Schnittstelle ist bereits eingerichtet.",
+      "reconfigure_successful": "Die serielle Schnittstelle wurde geändert."
     }
   },
   "entity": {
     "sensor": {
-      "brightness_east": { "name": "Helligkeit Ost" },
-      "brightness_south": { "name": "Helligkeit Süd" },
-      "brightness_west": { "name": "Helligkeit West" },
-      "twilight": { "name": "Dämmerung" }
+      "brightness_east": {
+        "name": "Helligkeit Ost"
+      },
+      "brightness_south": {
+        "name": "Helligkeit Süd"
+      },
+      "brightness_west": {
+        "name": "Helligkeit West"
+      },
+      "twilight": {
+        "name": "Dämmerung"
+      }
     },
     "binary_sensor": {
-      "precipitation": { "name": "Niederschlag" },
-      "heating": { "name": "Heizung" },
-      "supply_voltage_low": { "name": "Versorgungsspannung" }
+      "precipitation": {
+        "name": "Niederschlag"
+      },
+      "heating": {
+        "name": "Heizung"
+      },
+      "supply_voltage_low": {
+        "name": "Versorgungsspannung"
+      }
     }
   }
 }
