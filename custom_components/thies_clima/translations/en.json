@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Thies Clima weather station",
+        "description": "The station must be sending its data telegram on its own (factory setting).",
+        "data": {
+          "model": "Model",
+          "device": "Serial port",
+          "baudrate": "Baud rate"
+        },
+        "data_description": {
+          "device": "A local port or the address of a network port, for example `socket://192.0.2.10:4001`."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The serial port cannot be opened.",
+      "no_telegram": "The port is open, but no valid telegram arrived. Check model, baud rate and wiring.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This serial port is already configured."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "brightness_east": { "name": "Brightness east" },
+      "brightness_south": { "name": "Brightness south" },
+      "brightness_west": { "name": "Brightness west" },
+      "twilight": { "name": "Twilight" }
+    },
+    "binary_sensor": {
+      "precipitation": { "name": "Precipitation" },
+      "heating": { "name": "Heating" },
+      "supply_voltage_low": { "name": "Supply voltage" }
+    }
+  }
+}

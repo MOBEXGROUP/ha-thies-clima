@@ -1,0 +1,51 @@
+# ha-thies-clima
+
+Home Assistant custom integration `thies_clima`. Reads the data telegrams of a
+Thies Clima weather station from a serial port (anything serialx can open) and
+provides sensors.
+
+## Layout
+
+- `custom_components/thies_clima/telegram.py`: framing (STX/ETX), checksum,
+  parsing, `Reading`, model registry `MODELS`. No Home Assistant, no I/O.
+- `connection.py`: `read_station()` opens the port and reports valid telegrams
+  until the port fails or stays silent for `STALE_AFTER`; `read_once()` for the
+  config flow.
+- `coordinator.py`: background task that reopens the port with a growing pause;
+  pushes readings into a `DataUpdateCoordinator`.
+- `sensor.py`, `binary_sensor.py`, `entity.py`, `diagnostics.py`, `config_flow.py`.
+- `tests/telegrams.py`: telegrams captured from a real station plus built ones.
+- `tests/fake_station.py`: TCP server used through `socket://`.
+
+## Commands
+
+```bash
+.venv/bin/python -m ruff check . && .venv/bin/python -m ruff format --check .
+.venv/bin/python -m pytest
+```
+
+## Decisions
+
+- 2026-12-10 (owner): The station gets its own integration. It takes a serial
+  port and knows nothing about the device that provides the port (USB adapter,
+  LAN adapter, myGEKKO NODE).
+- 2026-12-10 (owner): No helper scripts or YAML template constructions on the
+  Home Assistant host; device support is a proper integration.
+- 2026-12-10 (owner): Public repository at `github.com/MOBEXGROUP`, installable
+  through HACS. Keep site specific addresses and names out of the repository.
+- 2026-12-10 (Claude): Domain `thies_clima` with a model registry instead of a
+  name tied to one model; first model Clima Sensor D. Entities go unavailable
+  after 15 s without a valid telegram. Brightness in lx, wind speed in m/s.
+  MIT licence. Initial implementation straight to `main`, as in
+  ha-mygekko-node.
+
+## Notes
+
+- The telegram example in the Thies manual (021497) has a checksum that does
+  not match its content; the captured telegrams in `tests/telegrams.py` do.
+- `00GT2` (sent by a myGEKKO controller after opening the port) only starts
+  the DCF77 time synchronisation. The integration sends nothing to the station.
+- Tests replace the `usb` integration with a stand-in; the real one needs
+  packages that are not part of `pytest-homeassistant`.
+- Home Assistant shows wind speed in km/h in the metric system; tests compare
+  converted values.

@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Thies-Clima-Wetterstation",
+        "description": "Die Station muss ihr Datentelegramm von selbst senden (Werkseinstellung).",
+        "data": {
+          "model": "Modell",
+          "device": "Serielle Schnittstelle",
+          "baudrate": "Baudrate"
+        },
+        "data_description": {
+          "device": "Ein lokaler Anschluss oder die Adresse einer Netzwerk-Schnittstelle, zum Beispiel `socket://192.0.2.10:4001`."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Die serielle Schnittstelle lässt sich nicht öffnen.",
+      "no_telegram": "Die Schnittstelle ist offen, aber es kam kein gültiges Telegramm. Modell, Baudrate und Verkabelung prüfen.",
+      "unknown": "Unerwarteter Fehler."
+    },
+    "abort": {
+      "already_configured": "Diese serielle Schnittstelle ist bereits eingerichtet."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "brightness_east": { "name": "Helligkeit Ost" },
+      "brightness_south": { "name": "Helligkeit Süd" },
+      "brightness_west": { "name": "Helligkeit West" },
+      "twilight": { "name": "Dämmerung" }
+    },
+    "binary_sensor": {
+      "precipitation": { "name": "Niederschlag" },
+      "heating": { "name": "Heizung" },
+      "supply_voltage_low": { "name": "Versorgungsspannung" }
+    }
+  }
+}
