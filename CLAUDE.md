@@ -37,6 +37,11 @@ provides sensors.
   existing entry, so that moving the station to other hardware keeps its
   entities. The entry is unloaded while the new port is checked, because a
   serial port serves one reader.
+- 2026-12-11 (owner): Twilight stays *unknown* above the range of the sensor
+  (the station sends `!!!` above 250 lx). Showing 250 lx there would be a
+  wrong value.
+- 2026-12-11 (owner): The heating entity is disabled by default, because it
+  changes state very often.
 - 2026-12-10 (Claude): Domain `thies_clima` with a model registry instead of a
   name tied to one model; first model Clima Sensor D. Entities go unavailable
   after 15 s without a valid telegram. Brightness in lx, wind speed in m/s.
