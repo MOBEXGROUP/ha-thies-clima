@@ -7,7 +7,7 @@ The station sends a data telegram on its own every one to two seconds. The
 integration validates the checksum of every telegram and updates the entities
 with each valid one.
 
-Community project. Thies Clima is a trademark of Adolf Thies GmbH & Co. KG.
+Community project. Thies Clima and its logo are trademarks of Adolf Thies GmbH & Co. KG.
 
 ## Supported models
 
