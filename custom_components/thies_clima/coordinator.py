@@ -6,13 +6,20 @@ import asyncio
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_DEVICE, CONF_MODEL
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from serialx import SerialException
 
 from . import connection, const
+from .aggregate import ReadingAggregator
 from .connection import Statistics
-from .const import CONF_BAUDRATE, DOMAIN, LOGGER
+from .const import (
+    CONF_BAUDRATE,
+    CONF_UPDATE_INTERVAL,
+    DEFAULT_UPDATE_INTERVAL,
+    DOMAIN,
+    LOGGER,
+)
 from .telegram import MODELS, Model, Reading
 
 type ThiesClimaConfigEntry = ConfigEntry[ThiesClimaCoordinator]
@@ -29,7 +36,12 @@ class ThiesClimaCoordinator(DataUpdateCoordinator[Reading]):
         self.device: str = entry.data[CONF_DEVICE]
         self.baudrate: int = entry.data[CONF_BAUDRATE]
         self.model: Model = MODELS[entry.data[CONF_MODEL]]
+        # Seconds between two updates of the entities.
+        self.interval: float = entry.options.get(
+            CONF_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL
+        )
         self.statistics = Statistics()
+        self._aggregator = ReadingAggregator(self.interval)
         # No reading has arrived yet.
         self.last_update_success = False
 
@@ -38,6 +50,13 @@ class ThiesClimaCoordinator(DataUpdateCoordinator[Reading]):
         self.config_entry.async_create_background_task(
             self.hass, self._async_run(), f"{DOMAIN} reader"
         )
+
+    @callback
+    def _async_on_reading(self, reading: Reading) -> None:
+        """Pass on the summary of the readings when it is due."""
+        summary = self._aggregator.add(reading, self.hass.loop.time())
+        if summary is not None:
+            self.async_set_updated_data(summary)
 
     async def _async_run(self) -> None:
         """Read the station and open the port again whenever it fails."""
@@ -49,7 +68,7 @@ class ThiesClimaCoordinator(DataUpdateCoordinator[Reading]):
                     self.device,
                     self.baudrate,
                     self.model,
-                    self.async_set_updated_data,
+                    self._async_on_reading,
                     self.statistics,
                 )
             except (OSError, SerialException) as err:
@@ -57,6 +76,8 @@ class ThiesClimaCoordinator(DataUpdateCoordinator[Reading]):
                 LOGGER.debug("Reading %s failed: %r", self.device, err)
                 # Logs the error once and marks the entities unavailable.
                 self.async_set_update_error(err)
+                # The first reading after the failure makes them available again.
+                self._aggregator.reset()
 
             if self.statistics.valid_telegrams > received:
                 delay = const.RECONNECT_DELAY_MIN

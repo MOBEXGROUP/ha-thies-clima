@@ -11,6 +11,7 @@ from homeassistant.helpers import entity_registry as er
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.thies_clima.const import CONF_UPDATE_INTERVAL
 from custom_components.thies_clima.diagnostics import (
     async_get_config_entry_diagnostics,
 )
@@ -25,6 +26,10 @@ WIND = "sensor.clima_sensor_d_wind_speed"
 HEATING = "binary_sensor.clima_sensor_d_heating"
 # Home Assistant shows wind speed in km/h; the station sends 4.3 m/s.
 WINDY_KMH = "15.48"
+
+
+def _data(station: FakeStation) -> dict[str, object]:
+    return {"model": "clima_sensor_d", "device": station.url, "baudrate": 9600}
 
 
 async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -105,6 +110,74 @@ async def test_enabled_heating_follows_the_telegrams(
 
     station.send(telegrams.NIGHT)
     await _wait_for(hass, HEATING, STATE_ON)
+
+
+async def _wait_for_telegrams(entry: MockConfigEntry, count: int) -> None:
+    async with asyncio.timeout(5):
+        while entry.runtime_data.statistics.valid_telegrams < count:
+            await asyncio.sleep(0.01)
+
+
+async def test_readings_of_an_interval_become_one_update(
+    hass: HomeAssistant, station: FakeStation, entry: MockConfigEntry
+) -> None:
+    """Between two updates the entities keep their state; no gust is lost."""
+    hass.config_entries.async_update_entry(entry, options={CONF_UPDATE_INTERVAL: 0.5})
+    await _setup(hass, entry)
+    await station.connected()
+    station.send(telegrams.CALM)
+    await _wait_for(hass, WIND, "0.0")
+
+    station.send(telegrams.WINDY)
+    station.send(telegrams.CALM)
+    await _wait_for_telegrams(entry, 3)
+    assert hass.states.get(WIND).state == "0.0"
+
+    await asyncio.sleep(0.5)
+    station.send(telegrams.CALM)
+    await _wait_for(hass, WIND, WINDY_KMH)
+
+
+async def test_precipitation_does_not_wait_for_the_interval(
+    hass: HomeAssistant, station: FakeStation, entry: MockConfigEntry
+) -> None:
+    """Rain is reported with the telegram that carries it."""
+    hass.config_entries.async_update_entry(entry, options={CONF_UPDATE_INTERVAL: 600})
+    await _setup(hass, entry)
+    await station.connected()
+    station.send(telegrams.CALM)
+    await _wait_for(hass, "binary_sensor.clima_sensor_d_precipitation", STATE_OFF)
+
+    station.send(telegrams.RAIN)
+    await _wait_for(hass, "binary_sensor.clima_sensor_d_precipitation", STATE_ON)
+
+
+async def test_station_is_available_again_without_waiting(
+    hass: HomeAssistant,
+    station: FakeStation,
+    entry: MockConfigEntry,
+    short_waits: None,
+) -> None:
+    """After a silent phase the first telegram updates the entities."""
+    hass.config_entries.async_update_entry(entry, options={CONF_UPDATE_INTERVAL: 600})
+    await _setup(hass, entry)
+    await station.connected()
+    station.send(telegrams.CALM)
+    await _wait_for(hass, TEMPERATURE, "7.1")
+    await _wait_for(hass, TEMPERATURE, STATE_UNAVAILABLE)
+
+    async with asyncio.timeout(5):
+        while hass.states.get(WIND).state != WINDY_KMH:
+            station.send(telegrams.WINDY)
+            await asyncio.sleep(0.02)
+
+
+async def test_default_interval(hass: HomeAssistant, station: FakeStation) -> None:
+    """An entry without options updates its entities every ten seconds."""
+    entry = MockConfigEntry(domain="thies_clima", data=_data(station))
+    entry.add_to_hass(hass)
+    await _setup(hass, entry)
+    assert entry.runtime_data.interval == 10
 
 
 async def test_damaged_telegram_changes_nothing(
@@ -188,6 +261,7 @@ async def test_diagnostics(
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     assert diagnostics["device"] == station.url
     assert diagnostics["model"] == "clima_sensor_d"
+    assert diagnostics["update_interval"] == 0
     assert diagnostics["available"] is True
     assert diagnostics["statistics"]["valid_telegrams"] == 1
     assert diagnostics["reading"]["temperature"] == pytest.approx(7.1)

@@ -5,12 +5,18 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.config_entries import (
+    ConfigEntry,
     ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
+    OptionsFlowWithReload,
 )
-from homeassistant.const import CONF_DEVICE, CONF_MODEL
+from homeassistant.const import CONF_DEVICE, CONF_MODEL, UnitOfTime
+from homeassistant.core import callback
 from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -22,7 +28,14 @@ from serialx import SerialException
 
 from . import connection
 from .connection import NoTelegramError
-from .const import CONF_BAUDRATE, DOMAIN, LOGGER
+from .const import (
+    CONF_BAUDRATE,
+    CONF_UPDATE_INTERVAL,
+    DEFAULT_UPDATE_INTERVAL,
+    DOMAIN,
+    LOGGER,
+    MAX_UPDATE_INTERVAL,
+)
 from .telegram import CLIMA_SENSOR_D, MODELS
 
 
@@ -64,6 +77,12 @@ class ThiesClimaConfigFlow(ConfigFlow, domain=DOMAIN):
     """Ask for the port of a station and check that it sends telegrams."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> ThiesClimaOptionsFlow:
+        """Return the flow for the options of a station."""
+        return ThiesClimaOptionsFlow()
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -147,4 +166,39 @@ class ThiesClimaConfigFlow(ConfigFlow, domain=DOMAIN):
                 probatio.Schema(_port_fields()), suggested
             ),
             errors=errors,
+        )
+
+
+class ThiesClimaOptionsFlow(OptionsFlowWithReload):
+    """Set how often the entities of a station are updated."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the update interval."""
+        if user_input is not None:
+            return self.async_create_entry(
+                data={CONF_UPDATE_INTERVAL: int(user_input[CONF_UPDATE_INTERVAL])}
+            )
+
+        schema = probatio.Schema(
+            {
+                probatio.Required(CONF_UPDATE_INTERVAL): NumberSelector(
+                    NumberSelectorConfig(
+                        min=0,
+                        max=MAX_UPDATE_INTERVAL,
+                        step=1,
+                        unit_of_measurement=UnitOfTime.SECONDS,
+                        mode=NumberSelectorMode.BOX,
+                    )
+                )
+            }
+        )
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                schema,
+                {CONF_UPDATE_INTERVAL: DEFAULT_UPDATE_INTERVAL}
+                | self.config_entry.options,
+            ),
         )
