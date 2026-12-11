@@ -79,6 +79,31 @@ the baud rate, for example after replacing the adapter.
 - With low supply voltage the station sends `!` for precipitation; the entity
   is *unknown* and *Supply voltage* reports a problem.
 
+## Update interval
+
+A station sends a telegram about every second. The integration reads all of
+them and updates the entities once per interval. *Configure* on the entry of
+the station sets the interval; the default is 10 seconds.
+
+| Value | Within an interval |
+|---|---|
+| Wind speed | highest value |
+| Temperature | average |
+| Humidity | average |
+| Brightness east, south, west | average |
+| Twilight | average |
+| Precipitation | latest value |
+| Heating | latest value |
+| Supply voltage | latest value |
+
+- The interval is the least time between two updates. An update happens with
+  the first telegram after it has passed.
+- A change of *Precipitation* or *Supply voltage* updates the entities at
+  once, with the values collected so far.
+- The first telegram after the station became available updates the entities
+  at once.
+- An interval of 0 passes on every telegram.
+
 ## Availability
 
 1. A telegram with a wrong checksum is dropped; the entities keep their values.

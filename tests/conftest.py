@@ -10,7 +10,11 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry, MockModule, mock_integration
 
 from custom_components.thies_clima import connection, const
-from custom_components.thies_clima.const import CONF_BAUDRATE, DOMAIN
+from custom_components.thies_clima.const import (
+    CONF_BAUDRATE,
+    CONF_UPDATE_INTERVAL,
+    DOMAIN,
+)
 
 from .fake_station import FakeStation
 
@@ -40,7 +44,7 @@ def short_waits(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def entry(hass: HomeAssistant, station: FakeStation) -> MockConfigEntry:
-    """Add a config entry for the station."""
+    """Add a config entry for the station that passes on every telegram."""
     config_entry = MockConfigEntry(
         domain=DOMAIN,
         title="Clima Sensor D",
@@ -49,6 +53,7 @@ def entry(hass: HomeAssistant, station: FakeStation) -> MockConfigEntry:
             CONF_DEVICE: station.url,
             CONF_BAUDRATE: 9600,
         },
+        options={CONF_UPDATE_INTERVAL: 0},
     )
     config_entry.add_to_hass(hass)
     return config_entry

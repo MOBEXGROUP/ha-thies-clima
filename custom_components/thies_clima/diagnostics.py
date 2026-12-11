@@ -20,6 +20,7 @@ async def async_get_config_entry_diagnostics(
         "device": redact_uri(coordinator.device),
         "baudrate": coordinator.baudrate,
         "model": coordinator.model.key,
+        "update_interval": coordinator.interval,
         "available": coordinator.last_update_success,
         "statistics": asdict(coordinator.statistics),
         "reading": asdict(coordinator.data) if coordinator.data else None,

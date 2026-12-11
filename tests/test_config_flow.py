@@ -13,7 +13,11 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.thies_clima import connection
-from custom_components.thies_clima.const import CONF_BAUDRATE, DOMAIN
+from custom_components.thies_clima.const import (
+    CONF_BAUDRATE,
+    CONF_UPDATE_INTERVAL,
+    DOMAIN,
+)
 
 from . import telegrams
 from .fake_station import FakeStation
@@ -206,3 +210,24 @@ async def test_reconfigure_refuses_the_port_of_another_station(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
     assert second.data[CONF_DEVICE] == "socket://192.0.2.10:4001"
+
+
+async def test_options_set_the_update_interval(
+    hass: HomeAssistant, station: FakeStation, entry: MockConfigEntry
+) -> None:
+    """Saving the options reloads the entry with the new interval."""
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "init"
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_UPDATE_INTERVAL: 30}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+
+    assert entry.options == {CONF_UPDATE_INTERVAL: 30}
+    assert entry.runtime_data.interval == 30

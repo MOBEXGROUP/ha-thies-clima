@@ -35,6 +35,19 @@
       "reconfigure_successful": "Die serielle Schnittstelle wurde geändert."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Aktualisierungsintervall",
+        "data": {
+          "update_interval": "Aktualisierungsintervall"
+        },
+        "data_description": {
+          "update_interval": "Mindestabstand zwischen zwei Aktualisierungen der Entitäten. Windgeschwindigkeit: höchster Wert des Zeitraums. Übrige Messwerte: Mittelwert. Niederschlag und zu niedrige Versorgungsspannung: sofort. 0: jedes Telegramm."
+        }
+      }
+    }
+  },
   "entity": {
     "sensor": {
       "brightness_east": {

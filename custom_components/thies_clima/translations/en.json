@@ -35,6 +35,19 @@
       "reconfigure_successful": "The serial port was changed."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Update interval",
+        "data": {
+          "update_interval": "Update interval"
+        },
+        "data_description": {
+          "update_interval": "Least time between two updates of the entities. Wind speed: highest value of that time. Other measurements: average. Precipitation and low supply voltage: at once. 0: every telegram."
+        }
+      }
+    }
+  },
   "entity": {
     "sensor": {
       "brightness_east": {
