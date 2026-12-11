@@ -50,6 +50,9 @@
   },
   "entity": {
     "sensor": {
+      "brightness": {
+        "name": "Helligkeit"
+      },
       "brightness_east": {
         "name": "Helligkeit Ost"
       },
@@ -58,9 +61,6 @@
       },
       "brightness_west": {
         "name": "Helligkeit West"
-      },
-      "twilight": {
-        "name": "Dämmerung"
       }
     },
     "binary_sensor": {

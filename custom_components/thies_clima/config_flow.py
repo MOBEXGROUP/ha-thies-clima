@@ -77,6 +77,7 @@ class ThiesClimaConfigFlow(ConfigFlow, domain=DOMAIN):
     """Ask for the port of a station and check that it sends telegrams."""
 
     VERSION = 1
+    MINOR_VERSION = 2
 
     @staticmethod
     @callback

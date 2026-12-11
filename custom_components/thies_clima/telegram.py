@@ -40,6 +40,8 @@ class Reading:
     """Brightness to the west in lx."""
     twilight: float | None
     """Twilight brightness in lx; ``None`` above the range of the sensor."""
+    brightness: float | None
+    """Brightness in lx: twilight within its range, above it the brightest side."""
     humidity: float | None
     """Relative humidity in percent."""
     temperature: float | None
@@ -125,6 +127,20 @@ def _flag(text: str) -> bool | None:
     raise TelegramError(f"Not a flag: {text!r}")
 
 
+def _combined_brightness(
+    twilight: float | None, sides: tuple[float | None, ...]
+) -> float | None:
+    """Return one brightness for both measuring ranges.
+
+    The twilight sensor measures low brightness in steps of 1 lx and has no
+    value above its range. There the brightest side takes over, which the
+    station measures in steps of 100 lx.
+    """
+    if twilight is not None:
+        return twilight
+    return max((side for side in sides if side is not None), default=None)
+
+
 def parse_clima_sensor_d(payload: bytes) -> Reading:
     """Parse the payload of a Clima Sensor D telegram.
 
@@ -157,11 +173,14 @@ def parse_clima_sensor_d(payload: bytes) -> Reading:
     except ValueError as err:
         raise TelegramError(f"Status is not hexadecimal: {status!r}") from err
 
+    sides = (_number(east, 1000), _number(south, 1000), _number(west, 1000))
+    twilight_lx = _number(twilight)
     return Reading(
-        brightness_east=_number(east, 1000),
-        brightness_south=_number(south, 1000),
-        brightness_west=_number(west, 1000),
-        twilight=_number(twilight),
+        brightness_east=sides[0],
+        brightness_south=sides[1],
+        brightness_west=sides[2],
+        twilight=twilight_lx,
+        brightness=_combined_brightness(twilight_lx, sides),
         humidity=_number(humidity),
         temperature=_number(temperature),
         precipitation=_flag(rain),

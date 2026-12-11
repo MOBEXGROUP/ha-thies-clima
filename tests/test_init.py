@@ -11,7 +11,7 @@ from homeassistant.helpers import entity_registry as er
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.thies_clima.const import CONF_UPDATE_INTERVAL
+from custom_components.thies_clima.const import CONF_UPDATE_INTERVAL, DOMAIN
 from custom_components.thies_clima.diagnostics import (
     async_get_config_entry_diagnostics,
 )
@@ -65,10 +65,10 @@ async def test_entities_follow_the_telegrams(
         "temperature": "7.1",
         "humidity": "89.0",
         "wind_speed": "0.0",
+        "brightness": "3800.0",
         "brightness_east": "3100.0",
         "brightness_south": "3300.0",
         "brightness_west": "3800.0",
-        "twilight": STATE_UNKNOWN,
         "precipitation": STATE_OFF,
         "supply_voltage": STATE_OFF,
     }
@@ -76,7 +76,7 @@ async def test_entities_follow_the_telegrams(
     station.send(telegrams.NIGHT)
     await _wait_for(hass, TEMPERATURE, "-3.4")
     states = _states(hass)
-    assert states["twilight"] == "12.0"
+    assert states["brightness"] == "12.0"
     assert states["wind_speed"] == "9.36"
 
     station.send(telegrams.LOW_VOLTAGE)
@@ -265,3 +265,28 @@ async def test_diagnostics(
     assert diagnostics["available"] is True
     assert diagnostics["statistics"]["valid_telegrams"] == 1
     assert diagnostics["reading"]["temperature"] == pytest.approx(7.1)
+
+
+async def test_update_removes_the_twilight_entity(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    station: FakeStation,
+    entry: MockConfigEntry,
+) -> None:
+    """An entry from before brightness loses its twilight entity once."""
+    hass.config_entries.async_update_entry(entry, minor_version=1)
+    twilight = entity_registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{entry.entry_id}_twilight",
+        config_entry=entry,
+        suggested_object_id="clima_sensor_d_twilight",
+    )
+
+    await _setup(hass, entry)
+
+    assert entity_registry.async_get(twilight.entity_id) is None
+    assert entry.minor_version == 2
+    assert entity_registry.async_get_entity_id(
+        "sensor", DOMAIN, f"{entry.entry_id}_brightness"
+    )

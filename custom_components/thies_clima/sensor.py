@@ -53,6 +53,15 @@ SENSORS: tuple[ThiesClimaSensorDescription, ...] = (
         value_fn=lambda reading: reading.wind_speed,
     ),
     ThiesClimaSensorDescription(
+        key="brightness",
+        translation_key="brightness",
+        device_class=SensorDeviceClass.ILLUMINANCE,
+        native_unit_of_measurement=LIGHT_LUX,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        value_fn=lambda reading: reading.brightness,
+    ),
+    ThiesClimaSensorDescription(
         key="brightness_east",
         translation_key="brightness_east",
         device_class=SensorDeviceClass.ILLUMINANCE,
@@ -78,15 +87,6 @@ SENSORS: tuple[ThiesClimaSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
         value_fn=lambda reading: reading.brightness_west,
-    ),
-    ThiesClimaSensorDescription(
-        key="twilight",
-        translation_key="twilight",
-        device_class=SensorDeviceClass.ILLUMINANCE,
-        native_unit_of_measurement=LIGHT_LUX,
-        state_class=SensorStateClass.MEASUREMENT,
-        suggested_display_precision=0,
-        value_fn=lambda reading: reading.twilight,
     ),
 )
 

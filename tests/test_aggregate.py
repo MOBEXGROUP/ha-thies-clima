@@ -14,6 +14,7 @@ READING = Reading(
     brightness_south=3300.0,
     brightness_west=3800.0,
     twilight=None,
+    brightness=3800.0,
     humidity=89.0,
     temperature=7.1,
     precipitation=False,
@@ -31,14 +32,33 @@ def test_wind_is_the_highest_value_and_the_rest_the_average() -> None:
     """No gust is lost; the other measurements are smoothed."""
     summary = summarise(
         [
-            replace(READING, wind_speed=2.0, temperature=7.1, brightness_east=3100.0),
-            replace(READING, wind_speed=9.5, temperature=7.2, brightness_east=3200.0),
-            replace(READING, wind_speed=4.0, temperature=7.2, brightness_east=3200.0),
+            replace(
+                READING,
+                wind_speed=2.0,
+                temperature=7.1,
+                brightness_east=3100.0,
+                brightness=40.0,
+            ),
+            replace(
+                READING,
+                wind_speed=9.5,
+                temperature=7.2,
+                brightness_east=3200.0,
+                brightness=45.0,
+            ),
+            replace(
+                READING,
+                wind_speed=4.0,
+                temperature=7.2,
+                brightness_east=3200.0,
+                brightness=47.0,
+            ),
         ]
     )
     assert summary.wind_speed == 9.5
     assert summary.temperature == pytest.approx(7.2)
     assert summary.brightness_east == pytest.approx(3167.0)
+    assert summary.brightness == pytest.approx(44.0)
     assert summary.humidity == pytest.approx(89.0)
 
 

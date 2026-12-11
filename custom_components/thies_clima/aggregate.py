@@ -43,6 +43,7 @@ def summarise(readings: list[Reading]) -> Reading:
         brightness_south=_mean([r.brightness_south for r in readings], 0),
         brightness_west=_mean([r.brightness_west for r in readings], 0),
         twilight=_mean([r.twilight for r in readings], 1),
+        brightness=_mean([r.brightness for r in readings], 1),
         humidity=_mean([r.humidity for r in readings], 1),
         temperature=_mean([r.temperature for r in readings], 1),
         precipitation=latest.precipitation,

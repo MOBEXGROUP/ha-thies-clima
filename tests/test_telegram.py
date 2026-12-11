@@ -25,6 +25,7 @@ def test_captured_telegram() -> None:
     assert reading.brightness_south == pytest.approx(3300)
     assert reading.brightness_west == pytest.approx(3800)
     assert reading.twilight is None
+    assert reading.brightness == pytest.approx(3800)
     assert reading.humidity == 89
     assert reading.temperature == pytest.approx(7.1)
     assert reading.precipitation is False
@@ -44,10 +45,26 @@ def test_night_with_frost() -> None:
     """Twilight within range, negative temperature and the heating bit."""
     reading = parse_clima_sensor_d(_payload(telegrams.NIGHT))
     assert reading.twilight == 12
+    assert reading.brightness == 12
     assert reading.temperature == pytest.approx(-3.4)
     assert reading.wind_speed == pytest.approx(2.6)
     assert reading.heating is True
     assert reading.supply_voltage_low is False
+
+
+@pytest.mark.parametrize(
+    ("fields", "brightness"),
+    [
+        ("000.0;000.0;000.0;012", 12),
+        ("000.1;000.2;000.3;180", 180),
+        ("000.3;???.?;000.4;!!!", 400),
+        ("???.?;???.?;???.?;!!!", None),
+    ],
+)
+def test_brightness_covers_both_ranges(fields: str, brightness: float | None) -> None:
+    """Twilight within its range, above it the brightest side that has a value."""
+    raw = telegrams.telegram(f"24.12.26 08:10:05;{fields};090;+05.0;0;01.0;00;")
+    assert parse_clima_sensor_d(_payload(raw)).brightness == brightness
 
 
 def test_model_without_temperature_and_humidity() -> None:
@@ -56,6 +73,7 @@ def test_model_without_temperature_and_humidity() -> None:
     assert reading.humidity is None
     assert reading.temperature is None
     assert reading.twilight == 180
+    assert reading.brightness == 180
 
 
 def test_low_supply_voltage() -> None:

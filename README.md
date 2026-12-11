@@ -60,10 +60,10 @@ the baud rate, for example after replacing the adapter.
 | Temperature | sensor | °C | Temperature | yes |
 | Humidity | sensor | % | Humidity | yes |
 | Wind speed | sensor | m/s | Wind speed | yes |
+| Brightness | sensor | lx | Twilight, brightness east, south, west | yes |
 | Brightness east | sensor | lx | Brightness east (klx × 1000) | yes |
 | Brightness south | sensor | lx | Brightness south (klx × 1000) | yes |
 | Brightness west | sensor | lx | Brightness west (klx × 1000) | yes |
-| Twilight | sensor | lx | Twilight | yes |
 | Precipitation | binary sensor | – | Precipitation | yes |
 | Heating | binary sensor (diagnostic) | – | Sensor status, bit 2 | no |
 | Supply voltage | binary sensor (diagnostic) | – | Sensor status, bit 0 | yes |
@@ -72,8 +72,10 @@ the baud rate, for example after replacing the adapter.
   the metric system). The unit can be changed per entity.
 - Heating changes state often. Enable the entity on the device page when it
   is needed.
-- Twilight covers 0 to 250 lx. Above that the station sends `!!!` and the
-  entity is *unknown*.
+- *Brightness* combines both measuring ranges of the station. Up to 250 lx
+  it shows the twilight sensor in steps of 1 lx. Above that it shows the
+  brightest of the three sides, which the station measures in steps of
+  100 lx.
 - Stations without temperature and humidity measurement send `???` in these
   fields; the entities are *unknown*.
 - With low supply voltage the station sends `!` for precipitation; the entity
@@ -90,8 +92,8 @@ the station sets the interval; the default is 10 seconds.
 | Wind speed | highest value |
 | Temperature | average |
 | Humidity | average |
+| Brightness | average |
 | Brightness east, south, west | average |
-| Twilight | average |
 | Precipitation | latest value |
 | Heating | latest value |
 | Supply voltage | latest value |

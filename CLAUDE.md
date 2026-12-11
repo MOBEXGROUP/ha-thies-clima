@@ -39,9 +39,14 @@ provides sensors.
   existing entry, so that moving the station to other hardware keeps its
   entities. The entry is unloaded while the new port is checked, because a
   serial port serves one reader.
-- 2026-12-11 (owner): Twilight stays *unknown* above the range of the sensor
-  (the station sends `!!!` above 250 lx). Showing 250 lx there would be a
-  wrong value.
+- 2026-12-11 (owner): One brightness entity instead of a separate twilight
+  entity, because the two only differ by the measuring range of the station.
+  It replaces the earlier decision that twilight stays *unknown* above
+  250 lx; showing 250 lx there would still be a wrong value.
+- 2026-12-11 (Claude): Brightness is the twilight value up to 250 lx and the
+  brightest of east, south and west above it. The three sides stay entities
+  of their own (shading per facade). The migration of the config entry to
+  minor version 2 removes the old twilight entity from the registry.
 - 2026-12-11 (owner): The heating entity is disabled by default, because it
   changes state very often.
 - 2026-12-11 (owner): The entities are updated once per interval instead of
