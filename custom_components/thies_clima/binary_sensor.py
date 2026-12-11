@@ -38,6 +38,8 @@ BINARY_SENSORS: tuple[ThiesClimaBinarySensorDescription, ...] = (
         translation_key="heating",
         device_class=BinarySensorDeviceClass.RUNNING,
         entity_category=EntityCategory.DIAGNOSTIC,
+        # The heating switches often, which fills the history of the entity.
+        entity_registry_enabled_default=False,
         value_fn=lambda reading: reading.heating,
     ),
     ThiesClimaBinarySensorDescription(

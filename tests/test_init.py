@@ -7,6 +7,7 @@ import asyncio
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -21,6 +22,7 @@ pytestmark = pytest.mark.usefixtures("usb")
 
 TEMPERATURE = "sensor.clima_sensor_d_temperature"
 WIND = "sensor.clima_sensor_d_wind_speed"
+HEATING = "binary_sensor.clima_sensor_d_heating"
 # Home Assistant shows wind speed in km/h; the station sends 4.3 m/s.
 WINDY_KMH = "15.48"
 
@@ -63,7 +65,6 @@ async def test_entities_follow_the_telegrams(
         "brightness_west": "3800.0",
         "twilight": STATE_UNKNOWN,
         "precipitation": STATE_OFF,
-        "heating": STATE_OFF,
         "supply_voltage": STATE_OFF,
     }
 
@@ -72,11 +73,38 @@ async def test_entities_follow_the_telegrams(
     states = _states(hass)
     assert states["twilight"] == "12.0"
     assert states["wind_speed"] == "9.36"
-    assert states["heating"] == STATE_ON
 
     station.send(telegrams.LOW_VOLTAGE)
     await _wait_for(hass, "binary_sensor.clima_sensor_d_supply_voltage", STATE_ON)
     assert _states(hass)["precipitation"] == STATE_UNKNOWN
+
+
+async def test_heating_is_disabled_by_default(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    station: FakeStation,
+    entry: MockConfigEntry,
+) -> None:
+    """The heating switches often, so its entity has to be enabled by hand."""
+    await _setup(hass, entry)
+
+    registered = entity_registry.async_get(HEATING)
+    assert registered.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert hass.states.get(HEATING) is None
+
+
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
+async def test_enabled_heating_follows_the_telegrams(
+    hass: HomeAssistant, station: FakeStation, entry: MockConfigEntry
+) -> None:
+    """Once enabled, the heating entity shows bit 2 of the sensor status."""
+    await _setup(hass, entry)
+    await station.connected()
+    station.send(telegrams.CALM)
+    await _wait_for(hass, HEATING, STATE_OFF)
+
+    station.send(telegrams.NIGHT)
+    await _wait_for(hass, HEATING, STATE_ON)
 
 
 async def test_damaged_telegram_changes_nothing(

@@ -55,21 +55,23 @@ the baud rate, for example after replacing the adapter.
 
 ## Entities
 
-| Entity | Type | Unit | Telegram field |
-|---|---|---|---|
-| Temperature | sensor | °C | Temperature |
-| Humidity | sensor | % | Humidity |
-| Wind speed | sensor | m/s | Wind speed |
-| Brightness east | sensor | lx | Brightness east (klx × 1000) |
-| Brightness south | sensor | lx | Brightness south (klx × 1000) |
-| Brightness west | sensor | lx | Brightness west (klx × 1000) |
-| Twilight | sensor | lx | Twilight |
-| Precipitation | binary sensor | – | Precipitation |
-| Heating | binary sensor (diagnostic) | – | Sensor status, bit 2 |
-| Supply voltage | binary sensor (diagnostic) | – | Sensor status, bit 0 |
+| Entity | Type | Unit | Telegram field | Enabled by default |
+|---|---|---|---|---|
+| Temperature | sensor | °C | Temperature | yes |
+| Humidity | sensor | % | Humidity | yes |
+| Wind speed | sensor | m/s | Wind speed | yes |
+| Brightness east | sensor | lx | Brightness east (klx × 1000) | yes |
+| Brightness south | sensor | lx | Brightness south (klx × 1000) | yes |
+| Brightness west | sensor | lx | Brightness west (klx × 1000) | yes |
+| Twilight | sensor | lx | Twilight | yes |
+| Precipitation | binary sensor | – | Precipitation | yes |
+| Heating | binary sensor (diagnostic) | – | Sensor status, bit 2 | no |
+| Supply voltage | binary sensor (diagnostic) | – | Sensor status, bit 0 | yes |
 
 - Home Assistant converts wind speed to the unit of its unit system (km/h in
   the metric system). The unit can be changed per entity.
+- Heating changes state often. Enable the entity on the device page when it
+  is needed.
 - Twilight covers 0 to 250 lx. Above that the station sends `!!!` and the
   entity is *unknown*.
 - Stations without temperature and humidity measurement send `???` in these
